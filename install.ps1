@@ -39,19 +39,27 @@ if (-not $asset) {
 # 3) Download
 $sizeMB = [math]::Round($asset.size / 1MB, 1)
 Write-Host "  Downloading $($asset.name) ($sizeMB MB)..." -ForegroundColor Gray
-Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $exePath -UseBasicParsing
+$tmpPath = "$exePath.download"
+Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $tmpPath -UseBasicParsing
 
-# 3b) Verify the SHA256 when the release publishes it (v1.2.2-beta onwards):
-#     a rollback you can't trust is not a rollback.
+# 3b) Verify the SHA256 the release publishes (v1.2.2-beta onwards):
+#     a rollback you can't trust is not a rollback. The .exe only takes its
+#     final place after it passes, so a bad download never stays installed.
 if ($release.body -match "SHA256\s+([0-9a-fA-F]{64})") {
     $expected = $Matches[1]
-    $actual = (Get-FileHash $exePath -Algorithm SHA256).Hash
+    $actual = (Get-FileHash $tmpPath -Algorithm SHA256).Hash
     if ($actual -ne $expected) {
-        Remove-Item $exePath -Force
+        Remove-Item $tmpPath -Force
         throw "SHA256 mismatch (expected $expected, got $actual). Download removed."
     }
     Write-Host "  SHA256 verified." -ForegroundColor Green
+} elseif ($env:NETQUICK_ALLOW_UNVERIFIED -eq "1") {
+    Write-Host "  WARNING: this release publishes no SHA256; installing UNVERIFIED because NETQUICK_ALLOW_UNVERIFIED=1." -ForegroundColor Yellow
+} else {
+    Remove-Item $tmpPath -Force
+    throw "This release publishes no SHA256, so the download can't be verified. Releases before v1.2.2-beta need `$env:NETQUICK_ALLOW_UNVERIFIED = `"1`" (at your own risk)."
 }
+Move-Item $tmpPath $exePath -Force
 
 # 4) Desktop shortcut
 $desktop = [Environment]::GetFolderPath("Desktop")
