@@ -18,9 +18,12 @@ replacing that one file with a previous release's exe**. Nothing else changes.
    ```
 
 3. The installer verifies the download's SHA256 against the hash published in
-   the release notes (releases since v1.2.2-beta publish it; for older ones,
-   compare `Get-FileHash` manually). On mismatch it deletes the download and
-   aborts — a rollback you can't trust is not a rollback.
+   the release notes before putting it in place. On mismatch it deletes the
+   download and aborts — a rollback you can't trust is not a rollback.
+   Releases older than v1.2.2-beta publish no hash, so the installer refuses
+   them unless you accept the risk first with
+   `$env:NETQUICK_ALLOW_UNVERIFIED = "1"` (then compare `Get-FileHash` with the
+   hash recorded below).
 4. Start NetQuick again (shortcut or `netquick`). The startup task, if enabled,
    already points at the replaced exe.
 
@@ -35,5 +38,10 @@ To return to the current version: same procedure without `NETQUICK_TAG` (or
   exercised with `v1.2.1` (18.1 MB — that release predates hash publishing, so
   its hash was recorded manually: `33d6e026…15f0`). The file-replacement step
   is exercised by every normal install, so the full path is covered.
+- **2026-12-14** — after making the hash mandatory, the download-and-verify
+  part of `install.ps1` was rehearsed with stand-ins for GitHub and the download
+  (no network, no PATH or shortcut changes): correct hash installs; wrong hash
+  and missing hash abort with nothing left behind; missing hash plus
+  `NETQUICK_ALLOW_UNVERIFIED=1` installs with a warning.
 
 Re-rehearse after any change to `install.ps1` or `release.yml`.
