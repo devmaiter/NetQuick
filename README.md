@@ -2,7 +2,7 @@
 
 <img src="https://img.shields.io/badge/Windows-0078D6?style=for-the-badge&logo=windows&logoColor=white" alt="Windows"/>
 <img src="https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python"/>
-<img src="https://img.shields.io/badge/Version-1.3.0--beta-orange?style=for-the-badge" alt="Version"/>
+<img src="https://img.shields.io/badge/Version-1.3.1--beta-orange?style=for-the-badge" alt="Version"/>
 <img src="https://img.shields.io/badge/Status-Beta%20%2F%20Demo%20in%20development-red?style=for-the-badge" alt="Status"/>
 <img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" alt="License"/>
 
@@ -33,7 +33,8 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
 The installer checks the `.exe` against the SHA256 published in the release and stops if it doesn't match or is missing.
-Same idea for `install-src.ps1` and `uninstall.ps1`. If you already trust the script, the one-liners below do the same in one step:
+`install-src.ps1` installs the files of a fixed release, not whatever `main` has that day.
+Read it and `uninstall.ps1` first in the same way. If you already trust the script, the one-liners below do the same in one step:
 
 | Situation | Command |
 |---|---|

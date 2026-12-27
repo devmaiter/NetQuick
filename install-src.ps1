@@ -8,9 +8,11 @@
 $ErrorActionPreference = "Stop"
 
 $repo   = "devmaiter/NetQuick"
-$branch = "main"
+# Pinned to a release, never to main: what installs is what was tested.
+# Another one: set $env:NETQUICK_TAG first (e.g. "v1.3.0-beta").
+$tag    = if ($env:NETQUICK_TAG) { $env:NETQUICK_TAG } else { "v1.3.1-beta" }
 $dest   = "$env:LOCALAPPDATA\NetQuick"
-$files  = @("netquick.py", "netops.py", "store.py", "winsetup.py", "requirements.txt")
+$files  = @("netquick.py", "netops.py", "store.py", "winsetup.py", "simops.py", "requirements.txt")
 
 Write-Host ""
 Write-Host "  NetQuick - Install from source" -ForegroundColor Cyan
@@ -38,7 +40,7 @@ Write-Host "  Python detected ($py)." -ForegroundColor Green
 
 # 2) Destination folder and file download
 New-Item -ItemType Directory -Force -Path $dest | Out-Null
-$base = "https://raw.githubusercontent.com/$repo/$branch"
+$base = "https://raw.githubusercontent.com/$repo/$tag"
 foreach ($f in $files) {
     Write-Host "  Downloading $f..." -ForegroundColor Gray
     Invoke-WebRequest -Uri "$base/$f" -OutFile "$dest\$f" -UseBasicParsing
