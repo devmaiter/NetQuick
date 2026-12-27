@@ -114,21 +114,27 @@ def relaunch_as_admin(script, extra=None):
     In development: relaunch the script with pythonw.
 
     extra: optional dict {"--flag": value} forwarded to the new process so
-    whatever the user already typed is not lost (issue #17).
+    whatever the user already typed is not lost (issue #17), in the .exe too.
     """
-    if getattr(sys, "frozen", False):
-        ctypes.windll.shell32.ShellExecuteW(
-            None, "runas", sys.executable, None, None, 1
-        )
-    else:
-        params = f'"{os.path.abspath(script)}"'
-        for flag, value in (extra or {}).items():
-            if value:
-                params += f' {flag} "{value}"'
-        ctypes.windll.shell32.ShellExecuteW(
-            None, "runas", pythonw(), params, None, 1
-        )
+    exe, params = relaunch_command(script, extra)
+    ctypes.windll.shell32.ShellExecuteW(None, "runas", exe, params, None, 1)
     sys.exit(0)
+
+
+def relaunch_command(script, extra=None):
+    """(program, parameters) for relaunch_as_admin.
+
+    The parameters are quoted with the Windows rules (list2cmdline), so a
+    value with a quote or a trailing backslash arrives whole instead of
+    splitting or swallowing the next flag."""
+    if getattr(sys, "frozen", False):
+        exe, args = sys.executable, []
+    else:
+        exe, args = pythonw(), [os.path.abspath(script)]
+    for flag, value in (extra or {}).items():
+        if value:
+            args += [flag, str(value)]
+    return exe, subprocess.list2cmdline(args)
 
 
 # --- Interface queries -----------------------------------------------------

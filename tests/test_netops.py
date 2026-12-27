@@ -432,3 +432,38 @@ def test_set_static_rejects_invalid_input(ip, mask, gw):
     ok, msg = netops.set_static("Ethernet", ip, mask, gw)
     assert not ok
     assert msg
+
+
+# --- relaunch as admin: what was typed survives the relaunch (issue #17) -----
+def _windows_argv(params):
+    """Split a parameter string the way Windows does for the new process."""
+    import ctypes
+    from ctypes import wintypes
+    f = ctypes.windll.shell32.CommandLineToArgvW
+    f.argtypes = [wintypes.LPCWSTR, ctypes.POINTER(ctypes.c_int)]
+    f.restype = ctypes.POINTER(wintypes.LPWSTR)
+    n = ctypes.c_int()
+    argv = f("prog.exe " + params, ctypes.byref(n))
+    try:
+        return [argv[i] for i in range(1, n.value)]
+    finally:
+        ctypes.windll.kernel32.LocalFree(argv)
+
+
+TYPED = {"--iface": "Ethernet 2", "--ip": '10.0.0.5"', "--mask": "255.255.255.0",
+         "--gw": "C:\\raro\\"}
+
+
+def test_relaunch_keeps_odd_values_whole(monkeypatch):
+    monkeypatch.delattr(sys, "frozen", raising=False)
+    _, params = netops.relaunch_command("netquick.py", TYPED)
+    argv = _windows_argv(params)
+    assert argv[0] == os.path.abspath("netquick.py")
+    assert argv[1:] == [x for kv in TYPED.items() for x in kv]
+
+
+def test_relaunch_from_exe_forwards_what_was_typed(monkeypatch):
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    exe, params = netops.relaunch_command("netquick.py", {"--ip": "10.0.0.5", "--gw": ""})
+    assert exe == sys.executable
+    assert _windows_argv(params) == ["--ip", "10.0.0.5"]
