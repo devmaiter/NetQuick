@@ -2,7 +2,7 @@
 
 <img src="https://img.shields.io/badge/Windows-0078D6?style=for-the-badge&logo=windows&logoColor=white" alt="Windows"/>
 <img src="https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python"/>
-<img src="https://img.shields.io/badge/Version-1.3.0--beta-orange?style=for-the-badge" alt="Version"/>
+<img src="https://img.shields.io/badge/Version-1.3.1--beta-orange?style=for-the-badge" alt="Version"/>
 <img src="https://img.shields.io/badge/Status-Beta%20%2F%20Demo%20in%20development-red?style=for-the-badge" alt="Status"/>
 <img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" alt="License"/>
 
@@ -24,9 +24,21 @@
 
 **There is a single app: the floating widget with a system-tray icon.**
 
+**Recommended: download the installer, read it, then run it.** It is short and plain PowerShell:
+
+```powershell
+Invoke-WebRequest https://raw.githubusercontent.com/devmaiter/NetQuick/main/install.ps1 -OutFile install.ps1
+notepad install.ps1
+powershell -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+The installer checks the `.exe` against the SHA256 published in the release and stops if it doesn't match or is missing.
+`install-src.ps1` installs the files of a fixed release, not whatever `main` has that day.
+Read it and `uninstall.ps1` first in the same way. If you already trust the script, the one-liners below do the same in one step:
+
 | Situation | Command |
 |---|---|
-| Install the `.exe` (recommended) | `irm https://raw.githubusercontent.com/devmaiter/NetQuick/main/install.ps1 \| iex` |
+| Install the `.exe` (one-liner) | `irm https://raw.githubusercontent.com/devmaiter/NetQuick/main/install.ps1 \| iex` |
 | Install from source (no .exe) | `irm https://raw.githubusercontent.com/devmaiter/NetQuick/main/install-src.ps1 \| iex` |
 | Repo already cloned (development) | `.\setup.ps1`, then double-click `NetQuick.vbs` |
 | Directly with Python | `pythonw netquick.py` |
@@ -51,7 +63,7 @@ After installing, open a new terminal and type **`netquick`**, or use the Deskto
 | `report.py` | Error-budget report from the structured log (`python report.py`) |
 | `NetQuick.vbs` | Launcher without a console window (double-click) |
 | `NetQuick.spec` | `.exe` packaging with PyInstaller |
-| `install.ps1` / `install-src.ps1` | Terminal installers (`irm ... \| iex`) |
+| `install.ps1` / `install-src.ps1` | Terminal installers (download and read them first, see above) |
 | `uninstall.ps1` | Uninstaller (reverts files, PATH, shortcuts and start-with-Windows) |
 | `setup.ps1` | Development setup (installs dependencies) |
 | `tests/` | Tests of `netops`, `store`, `winsetup` and the UI with fakes (pytest, run in CI) |

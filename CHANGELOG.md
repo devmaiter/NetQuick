@@ -3,6 +3,15 @@
 NetQuick change history. The code version lives in `netquick.py`
 (`__version__`) and is the single source of truth.
 
+## [1.3.1-beta] — 2026-12-27
+
+- `install.ps1` refuses a download whose release publishes no SHA256, instead of
+  installing it unverified.
+- Relaunching as administrator keeps what was typed, in the `.exe` too.
+- `install-src.ps1` installs a fixed release instead of the current `main`, and
+  now brings `simops.py`: without it, `netquick --sim` failed after installing.
+- README: download, read, then run comes first.
+
 ## [1.3.0-beta] — 2026-08-02
 
 - Static coherence preflight (issue #26): before any netsh, the whole config is
