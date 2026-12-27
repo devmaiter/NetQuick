@@ -24,9 +24,20 @@
 
 **There is a single app: the floating widget with a system-tray icon.**
 
+**Recommended: download the installer, read it, then run it.** It is short and plain PowerShell:
+
+```powershell
+Invoke-WebRequest https://raw.githubusercontent.com/devmaiter/NetQuick/main/install.ps1 -OutFile install.ps1
+notepad install.ps1
+powershell -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+The installer checks the `.exe` against the SHA256 published in the release and stops if it doesn't match or is missing.
+Same idea for `install-src.ps1` and `uninstall.ps1`. If you already trust the script, the one-liners below do the same in one step:
+
 | Situation | Command |
 |---|---|
-| Install the `.exe` (recommended) | `irm https://raw.githubusercontent.com/devmaiter/NetQuick/main/install.ps1 \| iex` |
+| Install the `.exe` (one-liner) | `irm https://raw.githubusercontent.com/devmaiter/NetQuick/main/install.ps1 \| iex` |
 | Install from source (no .exe) | `irm https://raw.githubusercontent.com/devmaiter/NetQuick/main/install-src.ps1 \| iex` |
 | Repo already cloned (development) | `.\setup.ps1`, then double-click `NetQuick.vbs` |
 | Directly with Python | `pythonw netquick.py` |
@@ -51,7 +62,7 @@ After installing, open a new terminal and type **`netquick`**, or use the Deskto
 | `report.py` | Error-budget report from the structured log (`python report.py`) |
 | `NetQuick.vbs` | Launcher without a console window (double-click) |
 | `NetQuick.spec` | `.exe` packaging with PyInstaller |
-| `install.ps1` / `install-src.ps1` | Terminal installers (`irm ... \| iex`) |
+| `install.ps1` / `install-src.ps1` | Terminal installers (download and read them first, see above) |
 | `uninstall.ps1` | Uninstaller (reverts files, PATH, shortcuts and start-with-Windows) |
 | `setup.ps1` | Development setup (installs dependencies) |
 | `tests/` | Tests of `netops`, `store`, `winsetup` and the UI with fakes (pytest, run in CI) |
