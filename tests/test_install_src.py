@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 import netquick  # noqa: E402
+
 SCRIPT = (ROOT / "install-src.ps1").read_text(encoding="utf-8")
 
 
