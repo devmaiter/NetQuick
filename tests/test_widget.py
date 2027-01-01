@@ -341,3 +341,80 @@ def test_exception_in_scanner_reenables_and_says_so(monkeypatch, caplog):
         assert "op=ui_scan" in "".join(r.message for r in caplog.records)
     finally:
         w.root.destroy()
+
+
+class Field:
+    """Stands in for a tk.Entry / Combobox: no window needed."""
+
+    def __init__(self, text=""):
+        self.text = text
+
+    def get(self):
+        return self.text
+
+    def set(self, value):
+        self.text = value
+
+    def delete(self, first, last):
+        self.text = ""
+
+    def insert(self, index, value):
+        self.text = value
+
+
+def _bare_widget(ip="", mask="", gw="", dns=""):
+    w = netquick.MiniWidget.__new__(netquick.MiniWidget)
+    w.ip, w.mask, w.gw, w.dns = Field(ip), Field(mask), Field(gw), Field(dns)
+    w.iface = Field("Ethernet")
+    w._display = {"Ethernet": "Ethernet"}
+    w._msg = lambda *a: None
+    w._update_mode_buttons = lambda: None
+    # the new window first loads what the adapter has now
+    w._on_iface = lambda: w._put(w.dns, "10.0.0.1")
+    return w
+
+
+@pytest.mark.parametrize("typed", [
+    ("10.0.0.50", "255.255.255.0", "10.0.0.1", "9.9.9.9"),
+    ("10.0.0.50", "255.255.255.0", "10.0.0.1", ""),
+    ("", "", "", ""),
+])
+def test_relaunch_as_admin_keeps_the_typed_dns(monkeypatch, typed):
+    sent = {}
+    old = _bare_widget(*typed)
+    old.ops = FakeOps()
+    old.ops.is_admin = lambda: False
+    old.ops.relaunch_as_admin = lambda script, extra: sent.update(extra)
+    assert old._ensure_admin() is False
+
+    # same rule as netops.relaunch_command: empty values are not forwarded
+    argv = [part for flag, value in sent.items() if value
+            for part in (flag, value)]
+    monkeypatch.setattr(sys, "argv", ["netquick.py", *argv])
+    new = _bare_widget()
+    new._on_iface()
+    new._repopulate_after_relaunch()
+
+    assert (new._val(new.ip), new._val(new.mask),
+            new._val(new.gw), new._val(new.dns)) == typed
+
+
+def test_normal_start_keeps_what_the_adapter_has(monkeypatch):
+    monkeypatch.setattr(sys, "argv", ["netquick.py"])
+    w = _bare_widget()
+    w._on_iface()
+    w._repopulate_after_relaunch()
+    assert w._val(w.dns) == "10.0.0.1"
+
+
+def test_relaunch_from_a_profile_forwards_its_typed_dns():
+    sent = {}
+    w = _bare_widget()
+    w.profiles = {"Studio": {"ip": "10.0.0.60", "mask": "255.255.255.0",
+                             "gw": "", "dns": "9.9.9.9"}}
+    w.ops = FakeOps()
+    w.ops.is_admin = lambda: False
+    w.ops.relaunch_as_admin = lambda script, extra: sent.update(extra)
+    w.apply_profile("Studio")
+    assert sent["--dns"] == "9.9.9.9"
+    assert w.ops.static_called is None

@@ -3,6 +3,10 @@
 NetQuick change history. The code version lives in `netquick.py`
 (`__version__`) and is the single source of truth.
 
+## [Unreleased]
+
+- Relaunching as administrator also keeps the typed DNS.
+
 ## [1.3.1-beta] — 2026-12-27
 
 - `install.ps1` refuses a download whose release publishes no SHA256, instead of
