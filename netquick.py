@@ -417,7 +417,7 @@ class MiniWidget:
         """If we come from a relaunch as admin, restore the chosen interface
         and whatever the user had typed (issue #17)."""
         pend = _relaunch_args()
-        if not (pend.ip or pend.mask or pend.gw or pend.dns):
+        if not (pend.iface or pend.ip or pend.mask or pend.gw or pend.dns):
             return
         if pend.iface:
             for disp, n in self._display.items():

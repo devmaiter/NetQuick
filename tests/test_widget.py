@@ -374,10 +374,14 @@ def _bare_widget(ip="", mask="", gw="", dns=""):
     return w
 
 
-@pytest.mark.parametrize("typed_dns", ["9.9.9.9", ""])
-def test_relaunch_as_admin_keeps_the_typed_dns(monkeypatch, typed_dns):
+@pytest.mark.parametrize("typed", [
+    ("10.0.0.50", "255.255.255.0", "10.0.0.1", "9.9.9.9"),
+    ("10.0.0.50", "255.255.255.0", "10.0.0.1", ""),
+    ("", "", "", ""),
+])
+def test_relaunch_as_admin_keeps_the_typed_dns(monkeypatch, typed):
     sent = {}
-    old = _bare_widget("10.0.0.50", "255.255.255.0", "10.0.0.1", typed_dns)
+    old = _bare_widget(*typed)
     old.ops = FakeOps()
     old.ops.is_admin = lambda: False
     old.ops.relaunch_as_admin = lambda script, extra: sent.update(extra)
@@ -391,8 +395,16 @@ def test_relaunch_as_admin_keeps_the_typed_dns(monkeypatch, typed_dns):
     new._on_iface()
     new._repopulate_after_relaunch()
 
-    assert new._val(new.ip) == "10.0.0.50"
-    assert new._val(new.dns) == typed_dns
+    assert (new._val(new.ip), new._val(new.mask),
+            new._val(new.gw), new._val(new.dns)) == typed
+
+
+def test_normal_start_keeps_what_the_adapter_has(monkeypatch):
+    monkeypatch.setattr(sys, "argv", ["netquick.py"])
+    w = _bare_widget()
+    w._on_iface()
+    w._repopulate_after_relaunch()
+    assert w._val(w.dns) == "10.0.0.1"
 
 
 def test_relaunch_from_a_profile_forwards_its_typed_dns():
