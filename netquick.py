@@ -417,7 +417,7 @@ class MiniWidget:
         """If we come from a relaunch as admin, restore the chosen interface
         and whatever the user had typed (issue #17)."""
         pend = _relaunch_args()
-        if not (pend.ip or pend.mask or pend.gw):
+        if not (pend.ip or pend.mask or pend.gw or pend.dns):
             return
         if pend.iface:
             for disp, n in self._display.items():
@@ -428,6 +428,7 @@ class MiniWidget:
         self._put(self.ip, pend.ip)
         self._put(self.mask, pend.mask)
         self._put(self.gw, pend.gw)
+        self._put(self.dns, pend.dns)
         self._update_mode_buttons()
 
     def _ensure_admin(self):
@@ -439,6 +440,7 @@ class MiniWidget:
             "--ip": self._val(self.ip),
             "--mask": self._val(self.mask),
             "--gw": self._val(self.gw),
+            "--dns": self._val(self.dns),
         })
         return False
 
@@ -700,7 +702,7 @@ def _relaunch_args():
     """Values that were typed when the app relaunched as admin (issue #17):
     they arrive as arguments and are repopulated at startup."""
     p = argparse.ArgumentParser(add_help=False)
-    for flag in ("--iface", "--ip", "--mask", "--gw"):
+    for flag in ("--iface", "--ip", "--mask", "--gw", "--dns"):
         p.add_argument(flag, default="")
     ns, _ = p.parse_known_args()
     return ns
