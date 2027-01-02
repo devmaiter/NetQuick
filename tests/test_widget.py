@@ -9,6 +9,7 @@ tests are skipped.
 import os
 import sys
 import tkinter as tk
+from types import SimpleNamespace
 
 import pytest
 
@@ -418,3 +419,40 @@ def test_relaunch_from_a_profile_forwards_its_typed_dns():
     w.apply_profile("Studio")
     assert sent["--dns"] == "9.9.9.9"
     assert w.ops.static_called is None
+
+
+# --- the administrator prompt: "No" must not close the app -------------------
+def _widget_that_must_elevate(monkeypatch, shell_result):
+    """Not admin, real relaunch_as_admin; only the Windows call is faked.
+    ShellExecuteW returns more than 32 when it started the new process and an
+    error code otherwise (5 when the user answers "No" to the prompt)."""
+    windll = SimpleNamespace(shell32=SimpleNamespace(
+        ShellExecuteW=lambda *args: shell_result))
+    monkeypatch.setattr(netquick.netops.ctypes, "windll", windll, raising=False)
+    w = _bare_widget("10.0.0.50", "255.255.255.0", "10.0.0.1", "9.9.9.9")
+    w.ops = FakeOps()
+    w.ops.is_admin = lambda: False
+    w.ops.relaunch_as_admin = netquick.netops.relaunch_as_admin
+    return w
+
+
+def test_declined_admin_prompt_keeps_the_app_open(monkeypatch):
+    w = _widget_that_must_elevate(monkeypatch, shell_result=5)
+    said = []
+    w._msg = lambda text, color: said.append((text, color))
+
+    for attempt in (w.apply_ip, w.apply_dhcp):   # asking again works too
+        said.clear()
+        attempt()
+        assert said[-1] == ("✗ Not applied — no administrator permission",
+                            netquick.ERR)
+
+    assert (w._val(w.ip), w._val(w.mask), w._val(w.gw), w._val(w.dns)) == \
+        ("10.0.0.50", "255.255.255.0", "10.0.0.1", "9.9.9.9")
+    assert w.ops.static_called is None and w.ops.dhcp_called is None
+
+
+def test_accepted_admin_prompt_closes_the_old_window(monkeypatch):
+    w = _widget_that_must_elevate(monkeypatch, shell_result=42)
+    with pytest.raises(SystemExit):
+        w.apply_ip()

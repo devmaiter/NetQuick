@@ -442,6 +442,8 @@ class MiniWidget:
             "--gw": self._val(self.gw),
             "--dns": self._val(self.dns),
         })
+        # still here: the elevated process did not start
+        self._msg("✗ Not applied — no administrator permission", ERR)
         return False
 
     def _apply_strategy(self, strategy):

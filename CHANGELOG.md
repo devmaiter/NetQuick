@@ -6,6 +6,7 @@ NetQuick change history. The code version lives in `netquick.py`
 ## [Unreleased]
 
 - Relaunching as administrator also keeps the typed DNS.
+- Answering "No" to the administrator prompt no longer closes the app.
 
 ## [1.3.1-beta] — 2026-12-27
 
