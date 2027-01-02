@@ -500,6 +500,8 @@ class MiniWidget:
         self._put(self.mask, p.get("mask", "255.255.255.0"))
         self._put(self.gw, p.get("gw", ""))
         self._put(self.dns, p.get("dns", ""))
+        # if it is not applied, "Apply IP" must stay clickable for these values
+        self._update_mode_buttons()
         self._apply_strategy(netops.strategy_from_profile(p))
 
     # --- Device scanner -----------------------------------------------------
