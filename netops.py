@@ -115,10 +115,16 @@ def relaunch_as_admin(script, extra=None):
 
     extra: optional dict {"--flag": value} forwarded to the new process so
     whatever the user already typed is not lost (issue #17), in the .exe too.
+
+    Exits only if the new process started; otherwise (e.g. "No" on the
+    administrator prompt) it returns and this window stays open.
     """
     exe, params = relaunch_command(script, extra)
-    ctypes.windll.shell32.ShellExecuteW(None, "runas", exe, params, None, 1)
-    sys.exit(0)
+    code = ctypes.windll.shell32.ShellExecuteW(None, "runas", exe, params,
+                                               None, 1)
+    if code > 32:   # ShellExecuteW: 32 or less is an error code
+        sys.exit(0)
+    log.warning("op=relaunch_as_admin result=error code=%s", code)
 
 
 def relaunch_command(script, extra=None):

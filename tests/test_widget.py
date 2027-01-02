@@ -9,6 +9,7 @@ tests are skipped.
 import os
 import sys
 import tkinter as tk
+from types import SimpleNamespace
 
 import pytest
 
@@ -418,3 +419,82 @@ def test_relaunch_from_a_profile_forwards_its_typed_dns():
     w.apply_profile("Studio")
     assert sent["--dns"] == "9.9.9.9"
     assert w.ops.static_called is None
+
+
+# --- the administrator prompt: "No" must not close the app -------------------
+def _widget_that_must_elevate(monkeypatch, shell_result):
+    """Not admin, real relaunch_as_admin; only the Windows call is faked.
+    ShellExecuteW returns more than 32 when it started the new process and an
+    error code otherwise (5 when the user answers "No" to the prompt)."""
+    windll = SimpleNamespace(shell32=SimpleNamespace(
+        ShellExecuteW=lambda *args: shell_result))
+    monkeypatch.setattr(netquick.netops.ctypes, "windll", windll, raising=False)
+    w = _bare_widget("10.0.0.50", "255.255.255.0", "10.0.0.1", "9.9.9.9")
+    w.ops = FakeOps()
+    w.ops.is_admin = lambda: False
+    w.ops.relaunch_as_admin = netquick.netops.relaunch_as_admin
+    return w
+
+
+def test_declined_admin_prompt_keeps_the_app_open(monkeypatch):
+    w = _widget_that_must_elevate(monkeypatch, shell_result=5)
+    said = []
+    w._msg = lambda text, color: said.append((text, color))
+
+    for attempt in (w.apply_ip, w.apply_dhcp):   # asking again works too
+        said.clear()
+        attempt()
+        assert said[-1] == ("✗ Not applied — no administrator permission",
+                            netquick.ERR)
+
+    assert (w._val(w.ip), w._val(w.mask), w._val(w.gw), w._val(w.dns)) == \
+        ("10.0.0.50", "255.255.255.0", "10.0.0.1", "9.9.9.9")
+    assert w.ops.static_called is None and w.ops.dhcp_called is None
+
+
+def test_accepted_admin_prompt_closes_the_old_window(monkeypatch):
+    w = _widget_that_must_elevate(monkeypatch, shell_result=42)
+    with pytest.raises(SystemExit):
+        w.apply_ip()
+
+
+# --- a profile that was not applied must not look applied --------------------
+class Button:
+    """Stands in for a tk.Button: remembers the options it was given."""
+
+    def __init__(self):
+        self.options = {}
+
+    def config(self, **options):
+        self.options.update(options)
+
+
+def _show_applied_static_ip(w):
+    """The window as it is with the adapter's static IP already applied."""
+    del w._update_mode_buttons          # use the real one
+    w.btn_apply, w.btn_dhcp = Button(), Button()
+    w._dhcp = False
+    w._applied = (w._val(w.ip), w._val(w.mask), w._val(w.gw), w._val(w.dns))
+    w.profiles = {"Studio": {"ip": "10.0.0.60", "mask": "255.255.255.0",
+                             "gw": "", "dns": "9.9.9.9"}}
+    w._update_mode_buttons()
+    assert w.btn_apply.options["state"] == "disabled"
+
+
+def test_profile_with_admin_declined_leaves_apply_ip_enabled(monkeypatch):
+    w = _widget_that_must_elevate(monkeypatch, shell_result=5)
+    _show_applied_static_ip(w)
+    w.apply_profile("Studio")
+    assert (w.btn_apply.options["text"], w.btn_apply.options["state"]) == \
+        ("Apply IP", "normal")
+
+
+def test_rejected_profile_leaves_apply_ip_enabled():
+    w = _bare_widget("10.0.0.50", "255.255.255.0", "10.0.0.1", "9.9.9.9")
+    w.ops = FakeOps()
+    w.ops.set_static = lambda *a, **k: (False, "Rejected")
+    w._cancel_confirmation = lambda: None
+    _show_applied_static_ip(w)
+    w.apply_profile("Studio")
+    assert (w.btn_apply.options["text"], w.btn_apply.options["state"]) == \
+        ("Apply IP", "normal")

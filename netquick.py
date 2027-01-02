@@ -442,6 +442,8 @@ class MiniWidget:
             "--gw": self._val(self.gw),
             "--dns": self._val(self.dns),
         })
+        # still here: the elevated process did not start
+        self._msg("✗ Not applied — no administrator permission", ERR)
         return False
 
     def _apply_strategy(self, strategy):
@@ -498,6 +500,8 @@ class MiniWidget:
         self._put(self.mask, p.get("mask", "255.255.255.0"))
         self._put(self.gw, p.get("gw", ""))
         self._put(self.dns, p.get("dns", ""))
+        # if it is not applied, "Apply IP" must stay clickable for these values
+        self._update_mode_buttons()
         self._apply_strategy(netops.strategy_from_profile(p))
 
     # --- Device scanner -----------------------------------------------------
